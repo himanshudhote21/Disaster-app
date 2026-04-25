@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A.E.R.I.S. – Profile</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav>
+    <a class="logo" href="index.html">A.E.R.I.S.</a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="admin.html">Admin</a>
+      <span id="auth-links"></span>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h2>Operative File</h2>
+      <label>Email (read-only)</label>
+      <input id="email" type="email" disabled style="opacity:0.4;" />
+      <label>Full Name</label>
+      <input id="name" type="text" />
+      <label>Phone</label>
+      <input id="phone" type="tel" />
+      <button class="btn btn-red" onclick="saveProfile()">Update File</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
+  <script>
+    updateNav();
+
+    // Redirect if not logged in
+    const user = getCurrentUser();
+    if (!user) { window.location.href = 'login.html'; }
+
+    // Pre-fill form with current user data
+    document.getElementById('email').value = user.email;
+    document.getElementById('name').value  = user.name;
+    document.getElementById('phone').value = user.phone || '';
+
+    function saveProfile() {
+      const name  = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      if (!name) { showToast('Name is required.'); return; }
+
+      // Update in users list
+      const users = getUsers().map(u =>
+        u.id === user.id ? { ...u, name, phone } : u
+      );
+      saveUsers(users);
+
+      // Update current session
+      const updated = { ...user, name, phone };
+      localStorage.setItem('current_user', JSON.stringify(updated));
+
+      showToast('Profile updated!');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A.E.R.I.S. – Admin</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav>
+    <a class="logo" href="index.html">A.E.R.I.S.</a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="admin.html">Admin</a>
+      <span id="auth-links"></span>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h1>Command Center</h1>
+    <p class="sub">Manage active disaster alerts and monitor SOS signals.</p>
+
+    <div class="admin-grid">
+      <!-- STATS -->
+      <div>
+        <div class="stat-box">
+          <div class="num" id="total-count">0</div>
+          <div class="lbl">Active Alerts</div>
+        </div>
+        <div id="type-breakdown" style="margin-top:12px;"></div>
+        <h2 style="margin-top:24px;">SOS History</h2>
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Location</th><th>User</th></tr>
+          </thead>
+          <tbody id="sos-table"></tbody>
+        </table>
+      </div>
+
+      <!-- CREATE ALERT FORM -->
+      <div>
+        <h2>Broadcast New Alert</h2>
+        <label>Disaster Type</label>
+        <select id="f-type">
+          <option value="Flood">Flood</option>
+          <option value="Earthquake">Earthquake</option>
+          <option value="Cyclone">Cyclone</option>
+          <option value="Fire">Fire</option>
+          <option value="Tsunami">Tsunami</option>
+        </select>
+
+        <label>Message</label>
+        <input id="f-msg" type="text" placeholder="Alert message..." />
+
+        <label>Latitude</label>
+        <input id="f-lat" type="number" step="any" placeholder="e.g. 19.076" />
+
+        <label>Longitude</label>
+        <input id="f-lng" type="number" step="any" placeholder="e.g. 72.877" />
+
+        <label>Radius (km)</label>
+        <input id="f-radius" type="number" value="5" min="1" />
+
+        <button class="btn btn-red" onclick="createAlert()">Initialize Broadcast</button>
+
+        <!-- ACTIVE ALERTS LIST -->
+        <h2>Active Alerts</h2>
+        <div id="admin-alerts"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
+  <script>
+    updateNav();
+    renderAll();
+
+    // Create a new alert and save it
+    function createAlert() {
+      const type    = document.getElementById('f-type').value;
+      const msg     = document.getElementById('f-msg').value.trim();
+      const lat     = parseFloat(document.getElementById('f-lat').value);
+      const lng     = parseFloat(document.getElementById('f-lng').value);
+      const radius  = parseFloat(document.getElementById('f-radius').value);
+
+      if (!msg || isNaN(lat) || isNaN(lng) || isNaN(radius)) {
+        showToast('Please fill in all fields.'); return;
+      }
+
+      const alerts = getAlerts();
+      alerts.unshift({
+        id: Date.now(),
+        type, msg: msg, message: msg, lat, lng, radius,
+        active: true,
+        date: new Date().toLocaleString()
+      });
+      saveAlerts(alerts);
+      showToast('Alert broadcasted!');
+      document.getElementById('f-msg').value = '';
+      renderAll();
+    }
+
+    // Deactivate an alert by id
+    function deleteAlert(id) {
+      const alerts = getAlerts().map(a => a.id === id ? { ...a, active: false } : a);
+      saveAlerts(alerts);
+      renderAll();
+      showToast('Alert silenced.');
+    }
+
+    // Render stats, alert list, SOS table
+    function renderAll() {
+      const alerts = getAlerts().filter(a => a.active);
+      document.getElementById('total-count').textContent = alerts.length;
+
+      // Type breakdown
+      const byType = {};
+      alerts.forEach(a => { byType[a.type] = (byType[a.type] || 0) + 1; });
+      document.getElementById('type-breakdown').innerHTML = Object.entries(byType)
+        .map(([t, c]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1a1a1a;font-size:13px;">
+          <span style="color:#777;letter-spacing:1px;text-transform:uppercase;">${t}</span>
+          <span style="font-family:monospace;">${c}</span></div>`).join('');
+
+      // Admin alerts list
+      document.getElementById('admin-alerts').innerHTML = alerts.length === 0
+        ? '<p style="color:#555;font-size:13px;">No active alerts.</p>'
+        : alerts.map(a => `
+          <div class="alert-card" style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="type">${a.type}</div>
+              <div class="msg">${a.message}</div>
+              <div class="meta">[${a.lat}, ${a.lng}] R:${a.radius}km</div>
+            </div>
+            <button class="btn btn-ghost" onclick="deleteAlert(${a.id})">Delete</button>
+          </div>`).join('');
+
+      // SOS history table
+      const sos = getSosHistory();
+      document.getElementById('sos-table').innerHTML = sos.length === 0
+        ? '<tr><td colspan="3" style="color:#555;text-align:center;">No SOS signals.</td></tr>'
+        : sos.slice(0, 20).map(s => `
+          <tr>
+            <td>${s.time}</td>
+            <td>[${s.lat.toFixed(3)}, ${s.lng.toFixed(3)}]</td>
+            <td>${s.user}</td>
+          </tr>`).join('');
+    }
+  </script>
+</body>
+</html>

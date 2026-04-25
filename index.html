@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A.E.R.I.S. – Emergency Response</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a class="logo" href="index.html">A.E.R.I.S.</a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="admin.html">Admin</a>
+      <span id="auth-links"></span>
+    </div>
+  </nav>
+
+  <!-- PULSING RED ALERT BANNER (hidden until danger detected) -->
+  <div id="alert-banner">
+    ⚠ RED ALERT: You are in an active disaster zone ⚠
+  </div>
+
+  <div class="container">
+    <h1>Emergency Response System</h1>
+    <p class="sub">Enable location services to receive real-time disaster alerts near you.</p>
+
+    <!-- SOS BUTTON -->
+    <button id="sos-btn" onclick="sendSOS()">🚨 SOS / EMERGENCY</button>
+    <p id="sos-status">Waiting for location signal...</p>
+
+    <!-- NEARBY ALERTS -->
+    <h2>Active Alerts in Your Area</h2>
+    <div id="alerts-list"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
+  <script>
+    let userCoords = null;
+
+    // Run on page load
+    updateNav();
+    requestLocation();
+
+    // Ask browser for user's location
+    function requestLocation() {
+      if (!navigator.geolocation) {
+        document.getElementById('sos-status').textContent = 'Geolocation not supported.';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          document.getElementById('sos-status').textContent =
+            `Location: ${userCoords.lat.toFixed(4)}, ${userCoords.lng.toFixed(4)}`;
+          checkAlerts();
+        },
+        () => {
+          document.getElementById('sos-status').textContent = 'Location access denied.';
+          showAllAlerts(); // Show all alerts if no location
+        }
+      );
+    }
+
+    // Check if user is within radius of any active alert
+    function checkAlerts() {
+      const alerts = getAlerts().filter(a => a.active);
+      const listEl = document.getElementById('alerts-list');
+      const banner = document.getElementById('alert-banner');
+
+      // Find alerts near user
+      const nearby = alerts.filter(a =>
+        distanceKm(userCoords.lat, userCoords.lng, a.lat, a.lng) <= a.radius
+      );
+
+      // Show RED ALERT banner if in danger
+      if (nearby.length > 0) {
+        banner.style.display = 'block';
+      }
+
+      // Render nearby alert cards (or safe message)
+      if (nearby.length === 0) {
+        listEl.innerHTML = `
+          <div class="safe-box">
+            <p>✓ No active alerts in your area.</p>
+            <p style="color:#555;font-size:12px;margin-top:8px;">Stay vigilant and monitor local broadcasts.</p>
+          </div>`;
+      } else {
+        listEl.innerHTML = nearby.map(a => alertCard(a)).join('');
+      }
+    }
+
+    // Show all alerts (fallback when location denied)
+    function showAllAlerts() {
+      const alerts = getAlerts().filter(a => a.active);
+      const listEl = document.getElementById('alerts-list');
+      if (alerts.length === 0) {
+        listEl.innerHTML = '<div class="safe-box"><p>No active alerts.</p></div>';
+      } else {
+        listEl.innerHTML = alerts.map(a => alertCard(a)).join('');
+      }
+    }
+
+    // Build alert card HTML
+    function alertCard(a) {
+      return `
+        <div class="alert-card">
+          <div class="type">${a.type}</div>
+          <div class="msg">${a.message}</div>
+          <div class="meta">[${a.lat}, ${a.lng}] — Radius: ${a.radius}km — ${a.date}</div>
+        </div>`;
+    }
+
+    // SOS button — logs coords, saves to history, shows message
+    function sendSOS() {
+      if (!userCoords) {
+        showToast('Location not available yet. Please wait.');
+        return;
+      }
+      // Log to browser console
+      console.log(`SOS sent from lat: ${userCoords.lat}, lng: ${userCoords.lng}`);
+
+      // Save to SOS history
+      const history = getSosHistory();
+      const user = getCurrentUser();
+      history.unshift({
+        lat: userCoords.lat,
+        lng: userCoords.lng,
+        user: user ? user.name : 'Anonymous',
+        time: new Date().toLocaleString()
+      });
+      saveSosHistory(history);
+
+      // Show confirmation
+      document.getElementById('sos-status').textContent = '✓ Help is on the way! Stay calm and stay put.';
+      document.getElementById('sos-btn').style.background = '#166534';
+      showToast('SOS broadcasted. Help is on the way!');
+    }
+  </script>
+</body>
+</html>

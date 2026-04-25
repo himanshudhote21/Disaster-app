@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A.E.R.I.S. – Login</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav>
+    <a class="logo" href="index.html">A.E.R.I.S.</a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <span id="auth-links"></span>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h2>Operator Login</h2>
+      <label>Email</label>
+      <input id="email" type="email" placeholder="you@example.com" />
+      <label>Password</label>
+      <input id="password" type="password" placeholder="••••••••" />
+      <button class="btn btn-red" onclick="login()">Access System</button>
+      <div class="link-row">No account? <a href="register.html">Register</a></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
+  <script>
+    updateNav();
+
+    function login() {
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email || !password) { showToast('Fill in all fields.'); return; }
+
+      const users = getUsers();
+      const user = users.find(u => u.email === email && u.password === password);
+
+      if (!user) { showToast('Invalid email or password.'); return; }
+
+      // Save current user to localStorage
+      localStorage.setItem('current_user', JSON.stringify(user));
+      showToast('Welcome back, ' + user.name + '!');
+      setTimeout(() => window.location.href = 'index.html', 1000);
+    }
+  </script>
+</body>
+</html>
